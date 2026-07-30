@@ -71,7 +71,8 @@ erDiagram
         timestamp finished_at
         int trades_processed
         int breaks_detected
-    }
+    }  
+    
 
     AUDIT_LOG {
         bigint id PK
