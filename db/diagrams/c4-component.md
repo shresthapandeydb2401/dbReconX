@@ -1,6 +1,6 @@
 ```mermaid
 C4Component
-    title C4 Component — recon-service API
+    title C4 Component - recon-service API
 
     Container_Ext(reactSpa, "Recon UI", "React")
     ContainerDb_Ext(postgres, "PostgreSQL")
