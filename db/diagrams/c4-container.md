@@ -1,6 +1,6 @@
 ```mermaid
 C4Container
-    title C4 Container — ReconX
+    title C4 Container - ReconX
 
     Person(user, "User", "Trader / Analyst / Admin")
     System_Ext(omsKafka, "Internal OMS", "Upstream trade source")
