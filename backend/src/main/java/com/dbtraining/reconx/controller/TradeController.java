@@ -58,7 +58,8 @@ public class TradeController {
         //   and wrap the resulting Page<Trade> via PagedResponse.from(page, mapper::toResponse).
         //   For Day 1 return an empty PagedResponse so the React grid renders
         //   "no trades match" while the JPA + Specifications work is still pending.
-        return new PagedResponse<>(List.of(), 0, 20, 0, 0);
+        Page<Trade> page = service.list(from, to, status, counterpartyId, pageable);
+        return PagedResponse.from(page, mapper::toResponse);
     }
 
     @PostMapping
@@ -68,7 +69,15 @@ public class TradeController {
         // TODO(TICKET-ADV064): call service.create(req, actor), build a Location
         //   header at /api/v1/trades/{id}, and return 201 Created with the
         //   mapped TradeResponse body.
-        throw new UnsupportedOperationException("TICKET-ADV064");
+        String actor = principal != null ? principal.toString() : "system";
+
+        Trade trade = service.create(req, actor);
+
+        TradeResponse response = mapper.toResponse(trade);
+
+        return ResponseEntity
+        .created(URI.create("/api/v1/trades/" + trade.getId()))
+        .body(response);
     }
 
     @PutMapping("/{id}")
@@ -77,7 +86,11 @@ public class TradeController {
                                 @AuthenticationPrincipal Object principal) {
         // TODO(TICKET-ADV065): delegate to service.update(id, req, actor) and
         //   map the updated entity through mapper.toResponse.
-        throw new UnsupportedOperationException("TICKET-ADV065");
+        String actor = principal != null ? principal.toString() : "system";
+
+        Trade updated = service.update(id, req, actor);
+
+        return mapper.toResponse(updated);
     }
 
     @PatchMapping("/{id}/status")
@@ -87,7 +100,15 @@ public class TradeController {
                                       @AuthenticationPrincipal Object principal) {
         // TODO(TICKET-ADV066): read body.get("status") and call
         //   service.updateStatus(id, status, actor). Return mapper.toResponse(saved).
-        throw new UnsupportedOperationException("TICKET-ADV066");
+        String actor = principal != null ? principal.toString() : "system";
+
+        Trade trade = service.updateStatus(
+                id,
+                body.get("status"),
+                actor
+        );
+
+        return mapper.toResponse(trade);
     }
 
     @DeleteMapping("/{id}")
@@ -95,6 +116,10 @@ public class TradeController {
     public ResponseEntity<Void> delete(@PathVariable Long id,
                                        @AuthenticationPrincipal Object principal) {
         // TODO(TICKET-ADV067): service.softDelete(id, actor); return 204 No Content.
-        throw new UnsupportedOperationException("TICKET-ADV067");
+        String actor = principal != null ? principal.toString() : "system";
+
+        service.softDelete(id, actor);
+
+        return ResponseEntity.noContent().build();
     }
 }
