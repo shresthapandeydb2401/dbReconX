@@ -76,6 +76,9 @@ management:
       show-details: when_authorized
       probes:
         enabled: true
+  health:
+    kafka:
+      enabled: false
   metrics:
     distribution:
       percentiles-histogram:
