@@ -8,6 +8,7 @@ import org.springframework.boot.actuate.health.AbstractHealthIndicator;
 import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Profile;
 
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -31,6 +32,7 @@ import java.util.concurrent.TimeUnit;
  *          Kafka is up, or is missing entirely under dev.
  * ============================================================================
  */
+@Profile("!dev")
 @Component("reconxKafka")
 @ConditionalOnProperty(name = "spring.kafka.bootstrap-servers")
 public class KafkaHealthIndicator extends AbstractHealthIndicator {
