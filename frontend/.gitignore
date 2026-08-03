@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.js
+
+# Testing & Coverage
+/coverage
+/.nyc_output
+cypress/videos/
+cypress/screenshots/
+
+# Production Builds
+/dist
+/build
+/out
+
+# Environment Variables
+# Ignore all env files by default except example/template files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+!.env.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor & OS Files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Cache & Temp Folders
+.eslintcache
+.stylelintcache
+.vite/
+.next/
+.turbo/
+.cache/
+.parcel-cache/
