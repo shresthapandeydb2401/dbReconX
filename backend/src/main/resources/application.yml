@@ -69,16 +69,13 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus,env,loggers,caches
+        include: health,info,metrics,prometheus,env,loggers
       base-path: /actuator
   endpoint:
     health:
       show-details: when_authorized
       probes:
         enabled: true
-  health:
-    kafka:
-      enabled: false
   metrics:
     distribution:
       percentiles-histogram:

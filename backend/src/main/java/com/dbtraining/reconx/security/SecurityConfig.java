@@ -34,7 +34,7 @@ public class SecurityConfig {
                 .requestMatchers(
                         "/auth/login",
                         "/actuator/health/**", "/actuator/info",
-                        "/actuator/prometheus","/actuator/caches/**",
+                        "/actuator/prometheus",
                         "/swagger-ui.html", "/swagger-ui/**",
                         "/v3/api-docs/**",
                         "/h2/**").permitAll()
