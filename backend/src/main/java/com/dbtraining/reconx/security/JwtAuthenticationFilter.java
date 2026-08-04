@@ -30,9 +30,6 @@ import java.util.List;
  * WHY:     Stateless auth: every request carries its own credential.
  * OBSERVE: A request with a valid token populates SecurityContextHolder; the
  *          downstream controller can use @AuthenticationPrincipal etc.
- *
- * NOTE:    Always call chain.doFilter at the end — even on auth failure — so
- *          Spring's normal exception flow can produce a clean 401.
  * ============================================================================
  */
 @Component
@@ -46,16 +43,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
         String header = req.getHeader("Authorization");
+        String token = null;
         if (header != null && header.startsWith("Bearer ")) {
-            String token = header.substring(7);
+            token = header.substring(7);
+        } else if (req.getParameter("token") != null) {
+            token = req.getParameter("token");
+        }
+
+        if (token != null) {
             try {
                 Claims claims = provider.parse(token);
                 String email = claims.getSubject();
                 String role  = (String) claims.get("role");
-                var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
-                var auth = new UsernamePasswordAuthenticationToken(email, null, authorities);
-                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                if (email != null && role != null) {
+                    var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+                    var auth = new UsernamePasswordAuthenticationToken(email, null, authorities);
+                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
             } catch (JwtException ex) {
                 SecurityContextHolder.clearContext();
             }

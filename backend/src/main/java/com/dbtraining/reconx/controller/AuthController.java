@@ -34,26 +34,14 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-@Operation(summary = "Exchange email + password for a JWT")
-public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest req) {
-
-    AppUser user = users.findByEmail(req.email())
-            .orElseThrow(() -> new InvalidTradeException("Invalid credentials"));
-
-    if (!user.getEnabled() ||
-            !encoder.matches(req.password(), user.getPasswordHash())) {
-        throw new InvalidTradeException("Invalid credentials");
+    @Operation(summary = "Exchange email + password for a JWT")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest req) {
+        AppUser user = users.findByEmail(req.email())
+                .orElseThrow(() -> new InvalidTradeException("Invalid credentials"));
+        if (!encoder.matches(req.password(), user.getPasswordHash())) {
+            throw new InvalidTradeException("Invalid credentials");
+        }
+        String token = jwt.generate(user.getEmail(), user.getRole());
+        return ResponseEntity.ok(new LoginResponse(token, "Bearer", jwt.expirationSeconds(), user.getRole()));
     }
-
-    String token = jwt.generate(user.getEmail(), user.getRole());
-
-    return ResponseEntity.ok(
-            new LoginResponse(
-                    token,
-                    "Bearer",
-                    jwt.expirationSeconds(),
-                    user.getRole()
-            )
-    );
-}
 }

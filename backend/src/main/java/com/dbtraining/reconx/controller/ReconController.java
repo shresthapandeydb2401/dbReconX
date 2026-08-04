@@ -33,36 +33,27 @@ public class ReconController {
     public ReconController(ReconBreakRepository breaks) { this.breaks = breaks; }
 
     @PostMapping("/run")
-@Operation(summary = "Trigger a reconciliation job (async)")
-public ResponseEntity<Map<String, String>> runRecon(
-        @Valid @RequestBody ReconRunRequest req) {
-
-    String jobId = UUID.randomUUID().toString();
-
-    return ResponseEntity
-            .accepted()
-            .body(Map.of(
-                    "jobId", jobId,
-                    "status", "QUEUED"
-            ));
-}
+    @Operation(summary = "Trigger a reconciliation job (async)")
+    public ResponseEntity<Map<String, String>> runRecon(@Valid @RequestBody ReconRunRequest req) {
+        String jobId = UUID.randomUUID().toString();
+        return ResponseEntity.accepted().body(Map.of("jobId", jobId, "status", "QUEUED"));
+    }
 
     @GetMapping("/jobs/{jobId}/results")
-@Operation(summary = "Get results for a recon job")
-public List<ReconBreak> results(@PathVariable String jobId) {
-    return breaks.findAll();
-}
+    @Operation(summary = "Get results for a recon job")
+    public List<ReconBreak> results(@PathVariable String jobId) {
+        return breaks.findAll();
+    }
 
     @PutMapping("/results/{id}/resolve")
-@Operation(summary = "Mark a recon break as RESOLVED with a note")
-public ResponseEntity<ReconBreak> resolve(@PathVariable Long id,
-                                          @RequestBody Map<String, String> body) {
-
-    ReconBreak rb = breaks.findById(id)
-            .orElseThrow(() -> new TradeNotFoundException("recon_break " + id));
-
-    rb.resolve(body.getOrDefault("note", "manually resolved"));
-
-    return ResponseEntity.ok(breaks.save(rb));
-}
+    @Operation(summary = "Mark a recon break as RESOLVED with a note")
+    public ResponseEntity<ReconBreak> resolve(@PathVariable Long id,
+                                              @RequestBody Map<String, String> body) {
+        String note = body != null ? body.get("note") : null;
+        ReconBreak rb = breaks.findById(id)
+                .orElseThrow(() -> new TradeNotFoundException("break id " + id));
+        rb.resolve(note);
+        ReconBreak saved = breaks.save(rb);
+        return ResponseEntity.ok(saved);
+    }
 }
