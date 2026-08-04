@@ -1,20 +1,18 @@
-(() => {
-  const FEED_EL = document.getElementById('trade-feed');
-  if (!FEED_EL) return;
+// TICKET-ADV104 / ADV105 — EventSource live feed with prepend + slide-in animation.
+class TradeFeed {
+  constructor(feedEl, statusEl) {
+    this.feedEl = feedEl;
+    this.statusEl = statusEl;
+    this.sse = null;
+    this.demoEvents = [
+      { tradeRef: 'EQU-20260603-0001', symbol: 'SAP.DE', qty: 1000, price: 125.5, status: 'MATCHED' },
+      { tradeRef: 'FX-20260603-0001', symbol: 'EUR/USD', qty: 1_000_000, price: 1.0852, status: 'PENDING' },
+      { tradeRef: 'EQU-20260603-0002', symbol: 'AAPL', qty: 500, price: 178.2, status: 'BREAK' },
+    ];
+  }
 
-  const STREAM_URL = '/api/v1/trades/stream';
-  let sse = null;
-  let connectionStatus = 'connecting';
-
-  const qtyFormatter = new Intl.NumberFormat('en-US');
-  const priceFormatter = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4
-  });
-
-  function escapeHtml(s) {
-    if (s == null) return '';
-    return String(s)
+  escapeHtml(value) {
+    return String(value)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -22,81 +20,89 @@
       .replace(/'/g, '&#39;');
   }
 
-  function formatQty(qty) {
-    return qtyFormatter.format(qty ?? 0);
+  formatQty(value) {
+    return new Intl.NumberFormat('en-US').format(Number(value) || 0);
   }
 
-  function formatPrice(price) {
-    return priceFormatter.format(price ?? 0);
+  formatPrice(value) {
+    return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(Number(value) || 0);
   }
 
-  function updateConnectionBadge(text, variant) {
-    let badge = document.getElementById('sse-status');
-    if (!badge) {
-      badge = document.createElement('span');
-      badge.id = 'sse-status';
-      FEED_EL.parentElement?.insertBefore(badge, FEED_EL);
+  setStatus(text, variant) {
+    if (!this.statusEl) return;
+    this.statusEl.textContent = text;
+    this.statusEl.className = 'connection-badge';
+    if (variant) {
+      this.statusEl.classList.add(`connection-badge--${variant}`);
     }
-    connectionStatus = variant;
-    badge.textContent = text;
-    badge.className = `badge badge--${variant}`;
   }
 
-  function prependTradeRow(trade) {
-    let statusModifier = '';
-    if (trade.status === 'MATCHED') {
-      statusModifier = 'trade-card--matched';
-    } else if (trade.status === 'UNMATCHED') {
-      statusModifier = 'trade-card--break';
-    }
+  prependTradeRow(trade) {
+    if (!this.feedEl) return;
+
+    const status = String(trade.status || 'PENDING').toUpperCase();
+    const statusModifier = status === 'MATCHED'
+      ? 'trade-card--matched'
+      : status === 'BREAK' || status === 'UNMATCHED'
+        ? 'trade-card--break'
+        : '';
 
     const row = document.createElement('article');
-    row.className = 'trade-card ' + statusModifier + ' trade-card--new';
+    row.className = ['trade-card', statusModifier, 'trade-card--new'].filter(Boolean).join(' ');
+    row.innerHTML = `
+      <div class="trade-card__header">
+        <strong>${this.escapeHtml(trade.tradeRef || 'UNKNOWN')}</strong>
+        <span>${this.escapeHtml(status)}</span>
+      </div>
+      <div class="trade-card__body">
+        <span>${this.escapeHtml(trade.symbol || '—')}</span>
+        <span>Qty ${this.escapeHtml(this.formatQty(trade.qty || 0))}</span>
+        <span>Price ${this.escapeHtml(this.formatPrice(trade.price || 0))}</span>
+      </div>`;
 
-    const safeRef = escapeHtml(trade.tradeRef);
-    const safeStatus = escapeHtml(trade.status);
-    const safeSymbol = escapeHtml(trade.symbol);
-    const safeCurrency = escapeHtml(trade.currency || 'USD');
-    const formattedQty = formatQty(trade.qty);
-    const formattedPrice = formatPrice(trade.price);
-
-    row.innerHTML = `<header class="trade-card__header"><span class="trade-card__ref">${safeRef}</span><span class="trade-card__status">${safeStatus}</span></header><div class="trade-card__body"><span class="trade-card__symbol">${safeSymbol}</span><span class="trade-card__qty">${formattedQty}</span><span class="trade-card__price">${formattedPrice} ${safeCurrency}</span></div>`;
-
-    FEED_EL.prepend(row);
-
-    setTimeout(() => row.classList.remove('trade-card--new'), 500);
-
-    while (FEED_EL.children.length > 50) {
-      FEED_EL.lastElementChild.remove();
+    this.feedEl.prepend(row);
+    while (this.feedEl.children.length > 50) {
+      this.feedEl.lastElementChild.remove();
     }
+
+    window.setTimeout(() => row.classList.remove('trade-card--new'), 500);
   }
 
-  function connect() {
-    updateConnectionBadge('Connecting…', 'connecting');
-    sse = new EventSource(STREAM_URL);
+  renderDemoEvents() {
+    this.demoEvents.forEach((event, index) => {
+      window.setTimeout(() => this.prependTradeRow(event), 500 * index);
+    });
+  }
 
-    sse.onopen = () => {
-      updateConnectionBadge('Live', 'live');
-    };
+  connect() {
+    this.renderDemoEvents();
 
-    sse.onmessage = (event) => {
+    if (typeof window.EventSource === 'undefined') {
+      this.setStatus('Demo feed', 'demo');
+      return;
+    }
+
+    this.setStatus('Connecting…', 'connecting');
+    this.sse = new window.EventSource('/api/v1/trades/stream');
+    this.sse.onopen = () => this.setStatus('Live', 'live');
+    this.sse.onmessage = (event) => {
       try {
         const trade = JSON.parse(event.data);
-        prependTradeRow(trade);
-      } catch (err) {}
+        this.prependTradeRow(trade);
+      } catch (error) {
+        console.error('Unable to parse trade payload', error);
+      }
     };
-
-    sse.onerror = () => {
-      updateConnectionBadge('Reconnecting…', 'error');
-    };
+    this.sse.onerror = () => this.setStatus('Reconnecting…', 'reconnecting');
+    window.addEventListener('beforeunload', () => this.sse?.close());
   }
+}
 
-  window.addEventListener('beforeunload', () => {
-    if (sse) {
-      sse.close();
-      sse = null;
-    }
-  });
+(function () {
+  const feed = document.getElementById('trade-feed');
+  const status = document.getElementById('sse-status');
+  if (!feed) return;
 
-  connect();
+  const tradeFeed = new TradeFeed(feed, status);
+  tradeFeed.connect();
 })();

@@ -2,34 +2,40 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8" />
-  <title>ReconX (static) — Trades</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ReconX — Trades</title>
+  <script>
+    (function () {
+      const stored = localStorage.getItem('reconx-theme') || 'light';
+      document.documentElement.setAttribute('data-theme', stored);
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body class="app-shell">
-  <header class="app-header" role="banner">
+  <header class="layout__header" role="banner">
     <h1 class="layout__title">ReconX</h1>
     <nav class="layout__nav" aria-label="Main navigation">
       <a href="dashboard.html">Dashboard</a>
       <a href="trades.html" aria-current="page">Trades</a>
       <a href="recon.html">Recon</a>
     </nav>
-    <button id="theme-toggle" aria-label="Toggle light/dark theme">🌗</button>
+    <button id="theme-toggle" aria-label="Toggle light and dark theme" aria-pressed="false">🌗</button>
   </header>
 
-  <div class="app-body">
-    <aside class="app-sidebar" role="complementary">
-      <h2>Quick filters</h2>
+  <div class="layout__body">
+    <aside class="layout__sidebar" role="complementary">
+      <h2>Trade views</h2>
       <ul>
         <li><a href="#">All trades</a></li>
-        <li><a href="#">Open breaks</a></li>
+        <li><a href="#">Breaks</a></li>
         <li><a href="#">Today</a></li>
       </ul>
     </aside>
 
-    <main class="app-main" role="main">
-      <section aria-labelledby="trades-title">
-        <h2 id="trades-title">Blotter Trades</h2>
+    <main class="layout__main" role="main">
+      <section>
+        <h2>Trades</h2>
         <div class="table-scroll">
           <table class="data-table" id="trades-table">
             <thead>
@@ -41,16 +47,14 @@
                 <th data-col="status" data-dir="asc">Status <span class="resize-handle"></span></th>
               </tr>
             </thead>
-            <tbody id="trades-tbody">
-              <!-- Rows injected dynamically by js/trades.js -->
-            </tbody>
+            <tbody id="trades-tbody"></tbody>
           </table>
         </div>
       </section>
     </main>
   </div>
 
-  <footer class="app-footer" role="contentinfo">
+  <footer class="layout__footer" role="contentinfo">
     <small>ReconX TDI 2026 · static dashboard (Day 7)</small>
   </footer>
 
